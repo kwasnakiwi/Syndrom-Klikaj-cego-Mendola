@@ -1,0 +1,56 @@
+import { Router } from 'express';
+import bcrypt from 'bcryptjs';
+import { pool } from '../db.js';
+import { signToken } from '../utils/token.js';
+
+const router = Router();
+
+router.post('/register', async (req, res) => {
+  const username = String(req.body.username || '').trim();
+  const password = String(req.body.password || '');
+
+  if (username.length < 3 || username.length > 32 || password.length < 4) {
+    return res.status(400).json({ error: 'Nick 3-32 znaki, hasło min. 4 znaki' });
+  }
+
+  try {
+    const hash = await bcrypt.hash(password, 10);
+    const { rows } = await pool.query(
+      `INSERT INTO users (username, password_hash)
+       VALUES ($1, $2)
+       RETURNING id, username, clicks`,
+      [username, hash]
+    );
+    const user = rows[0];
+    res.status(201).json({ token: signToken(user), user });
+  } catch (err) {
+    if (err.code === '23505') {
+      return res.status(409).json({ error: 'Taki nick już istnieje' });
+    }
+    res.status(500).json({ error: 'Błąd serwera' });
+  }
+});
+
+router.post('/login', async (req, res) => {
+  const username = String(req.body.username || '').trim();
+  const password = String(req.body.password || '');
+
+  const { rows } = await pool.query(
+    'SELECT id, username, password_hash, clicks FROM users WHERE username = $1',
+    [username]
+  );
+  const user = rows[0];
+  if (!user) {
+    return res.status(401).json({ error: 'Nieprawidłowy nick lub hasło' });
+  }
+
+  const ok = await bcrypt.compare(password, user.password_hash);
+  if (!ok) {
+    return res.status(401).json({ error: 'Nieprawidłowy nick lub hasło' });
+  }
+
+  const safeUser = { id: user.id, username: user.username, clicks: user.clicks };
+  res.json({ token: signToken(safeUser), user: safeUser });
+});
+
+export default router;

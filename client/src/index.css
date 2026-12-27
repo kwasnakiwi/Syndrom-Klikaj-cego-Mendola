@@ -1,0 +1,35 @@
+:root {
+  /* Czernie i głębokie tła */
+  --bg-void: #0b0c0a;
+  --bg-surface: #141411;
+  --bg-elevated: #1f1c18;
+
+  /* Brązy (ramki, karty, panele, cienie) */
+  --brown-dark: #261e17;
+  --brown-mid: #473729;
+  --brown-warm: #755b43;
+  --brown-light: #9e7d5e;
+
+  /* Brudne zielenie (główny akcent, stan aktywny, progress) */
+  --olive-dark: #252e1e;
+  --olive-mid: #445434;
+  --olive-dirty: #647849;
+  --olive-glow: #859c5e;
+
+  /* Biel i złamane biele (czytelny tekst, licznik, obrysy) */
+  --white-pure: #ffffff;
+  --white-bone: #f2efe6;
+  --white-muted: #cfc8b8;
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  font-family: Fredoka, Nunito;
+  font-variant-numeric: tabular-nums;
+}
+
+body {
+  min-height: 100vh;
+}
