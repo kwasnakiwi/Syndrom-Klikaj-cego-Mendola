@@ -15,5 +15,6 @@ app.use('/api/auth', authRoutes);
 app.use('/api/clicks', clicksRoutes);
 app.use("/api/settings", settingsRoutes);
 
-const PORT = process.env.PORT || 3001;
-app.listen(PORT, () => console.log(`API działa na http://localhost:${PORT}`));
+const PORT = process.env.PORT || 3000;
+app.listen(PORT, () => console.log(`Server running on ${PORT}`));
+
