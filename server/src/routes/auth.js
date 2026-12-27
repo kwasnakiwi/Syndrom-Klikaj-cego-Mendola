@@ -18,10 +18,16 @@ router.post('/register', async (req, res) => {
     const { rows } = await pool.query(
       `INSERT INTO users (username, password_hash)
        VALUES ($1, $2)
-       RETURNING id, username, clicks`,
+       RETURNING id, username, clicks, upgrades`,
       [username, hash]
     );
-    const user = rows[0];
+    const row = rows[0];
+    const user = {
+      id: row.id,
+      username: row.username,
+      clicks: row.clicks,
+      upgrades: Array.isArray(row.upgrades) ? row.upgrades : [],
+    };
     res.status(201).json({ token: signToken(user), user });
   } catch (err) {
     if (err.code === '23505') {
@@ -36,7 +42,7 @@ router.post('/login', async (req, res) => {
   const password = String(req.body.password || '');
 
   const { rows } = await pool.query(
-    'SELECT id, username, password_hash, clicks FROM users WHERE username = $1',
+    'SELECT id, username, password_hash, clicks, upgrades FROM users WHERE username = $1',
     [username]
   );
   const user = rows[0];
@@ -49,7 +55,12 @@ router.post('/login', async (req, res) => {
     return res.status(401).json({ error: 'Invalid nickname or password' });
   }
 
-  const safeUser = { id: user.id, username: user.username, clicks: user.clicks };
+  const safeUser = {
+    id: user.id,
+    username: user.username,
+    clicks: user.clicks,
+    upgrades: Array.isArray(user.upgrades) ? user.upgrades : [],
+  };
   res.json({ token: signToken(safeUser), user: safeUser });
 });
 

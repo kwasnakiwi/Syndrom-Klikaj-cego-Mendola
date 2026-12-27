@@ -5,6 +5,7 @@ import { testDbConnection } from "./db.js";
 import authRoutes from "./routes/auth.js";
 import clicksRoutes from "./routes/clicks.js";
 import settingsRoutes from "./routes/settings.js";
+import upgradesRoutes from "./routes/upgrades.js";
 
 const app = express();
 
@@ -35,6 +36,7 @@ testDbConnection();
 app.use("/api/auth", authRoutes);
 app.use("/api/clicks", clicksRoutes);
 app.use("/api/settings", settingsRoutes);
+app.use("/api/upgrades", upgradesRoutes);
 
 const PORT = process.env.PORT || 3001;
 app.listen(PORT, () => console.log(`Server running on ${PORT}`));

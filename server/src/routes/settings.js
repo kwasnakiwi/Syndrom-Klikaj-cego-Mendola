@@ -4,7 +4,16 @@ import { requireAuth } from "../middleware/auth.js";
 
 const router = Router();
 
-const DEFAULT_SETTINGS = { effectsVolume: 0.6 };
+const DEFAULT_SETTINGS = {
+  effectsVolume: 0.6,
+  backgroundMusicVolume: 0.3,
+};
+
+function clampVolume(value) {
+  const num = Number(value);
+  if (Number.isNaN(num)) return null;
+  return Math.min(1, Math.max(0, num));
+}
 
 router.get("/", requireAuth, async (req, res) => {
   try {
@@ -24,19 +33,35 @@ router.get("/", requireAuth, async (req, res) => {
 });
 
 router.put("/", requireAuth, async (req, res) => {
-  const rawVolume = Number(req.body?.effectsVolume);
-  if (Number.isNaN(rawVolume)) {
-    return res.status(400).json({ error: "Invalid volume" });
+  const patch = {};
+
+  if (req.body?.effectsVolume !== undefined) {
+    const effectsVolume = clampVolume(req.body.effectsVolume);
+    if (effectsVolume === null) {
+      return res.status(400).json({ error: "Invalid effectsVolume" });
+    }
+    patch.effectsVolume = effectsVolume;
   }
-  const effectsVolume = Math.min(1, Math.max(0, rawVolume));
+
+  if (req.body?.backgroundMusicVolume !== undefined) {
+    const backgroundMusicVolume = clampVolume(req.body.backgroundMusicVolume);
+    if (backgroundMusicVolume === null) {
+      return res.status(400).json({ error: "Invalid backgroundMusicVolume" });
+    }
+    patch.backgroundMusicVolume = backgroundMusicVolume;
+  }
+
+  if (Object.keys(patch).length === 0) {
+    return res.status(400).json({ error: "No valid settings provided" });
+  }
 
   try {
     const { rows } = await pool.query(
       `UPDATE users
-       SET settings = COALESCE(settings, '{}'::jsonb) || jsonb_build_object('effectsVolume', $1::numeric)
+       SET settings = COALESCE(settings, '{}'::jsonb) || $1::jsonb
        WHERE id = $2
        RETURNING settings`,
-      [effectsVolume, req.user.id]
+      [JSON.stringify(patch), req.user.id]
     );
 
     if (!rows[0]) {

@@ -1,15 +1,27 @@
-import { useState, type Dispatch, type SetStateAction } from "react";
+import {
+  useRef,
+  useState,
+  type CSSProperties,
+  type MouseEvent as ReactMouseEvent,
+  type Dispatch,
+  type SetStateAction,
+} from "react";
 import { images } from "../constants/images";
+import { UPGRADES } from "../constants/upgrades";
 import type { User } from "../types/auth";
 import "./../styles/ClickerView.css";
 import { BottomDock, type DockPanel } from "./DockPanel";
-import type { Settings } from "../types/clicker-view";
+import type { FloatingText, Settings } from "../types/clicker-view";
 
 interface Props {
   user: User;
   clicks: number;
+  clickPower: number;
+  ownedUpgrades: string[];
+  buyingUpgradeId: string | null;
   onClick: () => void;
   onLogout: () => void;
+  onBuyUpgrade: (upgradeId: string) => void;
   setSettings: Dispatch<SetStateAction<Settings>>;
   settings: Settings;
 }
@@ -17,12 +29,18 @@ interface Props {
 export function ClickerView({
   user,
   clicks,
+  clickPower,
+  ownedUpgrades,
+  buyingUpgradeId,
   onClick,
   onLogout,
+  onBuyUpgrade,
   setSettings,
-  settings: { effectsVolume },
+  settings: { effectsVolume, backgroundMusicVolume },
 }: Props) {
   const [activePanel, setActivePanel] = useState<DockPanel>(null);
+  const [floatingTexts, setFloatingTexts] = useState<FloatingText[]>([]);
+  const nextIdRef = useRef(0);
 
   const handleTogglePanel = (panel: Exclude<DockPanel, null>) => {
     setActivePanel((current) => (current === panel ? null : panel));
@@ -30,23 +48,41 @@ export function ClickerView({
 
   const closePanel = () => setActivePanel(null);
 
+  const handleImageClick = (e: ReactMouseEvent<HTMLImageElement>) => {
+    onClick();
+
+    const rect = e.currentTarget.parentElement?.getBoundingClientRect();
+    if (!rect) return;
+
+    const jitterX = (Math.random() - 0.5) * 24;
+    const newItem: FloatingText = {
+      id: nextIdRef.current++,
+      x: e.clientX - rect.left + jitterX,
+      y: e.clientY - rect.top,
+      value: clickPower,
+      isCrit: false,
+    };
+
+    setFloatingTexts((prev) => [...prev, newItem]);
+  };
+
+  const removeFloatingText = (id: number) => {
+    setFloatingTexts((prev) => prev.filter((item) => item.id !== id));
+  };
+
   return (
     <>
       {activePanel !== null && (
         <>
           <div className="back-overlay" onClick={closePanel} />
 
-                    {activePanel === "settings" && (
+          {activePanel === "settings" && (
             <div className="modal-panel">
               <h2>Settings</h2>
 
               <div className="settings-header">
                 <p className="settings-user">{user.username}</p>
-                <button
-                  type="button"
-                  className="logout-btn"
-                  onClick={onLogout}
-                >
+                <button type="button" className="logout-btn" onClick={onLogout}>
                   Log out
                 </button>
               </div>
@@ -56,7 +92,8 @@ export function ClickerView({
               <div className="setting-wrapper">
                 <div className="setting-top">
                   <label className="setting-name" htmlFor="effects-volume">
-                    Sound effects volume (things like Mendol's "nigger")
+                    Sound effects volume (things like Mendol&apos;s
+                    &quot;nigger&quot;)
                   </label>
                   <span className="setting-info" aria-live="polite">
                     {Math.round(effectsVolume * 100)}%
@@ -74,7 +111,7 @@ export function ClickerView({
                   style={
                     {
                       "--range-fill": `${effectsVolume * 100}%`,
-                    } as React.CSSProperties
+                    } as CSSProperties
                   }
                   onChange={(e) =>
                     setSettings((prev) => ({
@@ -84,14 +121,72 @@ export function ClickerView({
                   }
                 />
               </div>
+              <div className="setting-wrapper">
+                <div className="setting-top">
+                  <label className="setting-name" htmlFor="bgm-volume">
+                    Background music volume
+                  </label>
+                  <span className="setting-info" aria-live="polite">
+                    {Math.round(backgroundMusicVolume * 100)}%
+                  </span>
+                </div>
+
+                <input
+                  className="modal-panel-input-range"
+                  type="range"
+                  id="bgm-volume"
+                  min={0}
+                  max={1}
+                  step={0.01}
+                  value={backgroundMusicVolume}
+                  style={
+                    {
+                      "--range-fill": `${backgroundMusicVolume * 100}%`,
+                    } as CSSProperties
+                  }
+                  onChange={(e) =>
+                    setSettings((prev) => ({
+                      ...prev,
+                      backgroundMusicVolume: Number(e.target.value),
+                    }))
+                  }
+                />
+              </div>
             </div>
           )}
-
 
           {activePanel === "upgrades" && (
             <div className="modal-panel">
               <h2>Upgrades</h2>
-              <p>Coming soon...</p>
+              <h3>Click upgrades</h3>
+              <p>Current power: +{clickPower} / click</p>
+
+              <div className="upgrades-list">
+                {UPGRADES.map((upgrade) => {
+                  const owned = ownedUpgrades.includes(upgrade.id);
+                  const canAfford = clicks >= upgrade.cost;
+                  const isBuying = buyingUpgradeId === upgrade.id;
+
+                  return (
+                    <div className="upgrade-card" key={upgrade.id}>
+                      <div className="upgrade-meta">
+                        <strong>{upgrade.name}</strong>
+                        <span>
+                          Cost: {upgrade.cost.toLocaleString("pl-PL")}
+                        </span>
+                      </div>
+
+                      <button
+                        type="button"
+                        disabled={owned || !canAfford || isBuying}
+                        onClick={() => onBuyUpgrade(upgrade.id)}
+                      >
+                        {owned ? "Owned" : isBuying ? "Buying..." : "Buy"}
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
             </div>
           )}
         </>
@@ -103,8 +198,19 @@ export function ClickerView({
               className="mendol-img"
               src={images.mendol}
               alt="Mendol"
-              onClick={onClick}
+              onClick={handleImageClick}
+              draggable={false}
             />
+            {floatingTexts.map((item) => (
+              <span
+                key={item.id}
+                className="floating-click"
+                style={{ left: `${item.x}px`, top: `${item.y}px` }}
+                onAnimationEnd={() => removeFloatingText(item.id)}
+              >
+                +{item.value}
+              </span>
+            ))}
           </div>
           <div className="clicks-wrapper">
             <p>{clicks.toLocaleString("pl-PL")}</p>
