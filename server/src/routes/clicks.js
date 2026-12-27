@@ -8,7 +8,7 @@ router.post('/', requireAuth, async (req, res) => {
   const delta = Number(req.body.delta);
 
   if (!Number.isInteger(delta) || delta < 0 || delta > 1000) {
-    return res.status(400).json({ error: 'Niepoprawna liczba kliknięć' });
+    return res.status(400).json({ error: 'Invalid clicks amount' });
   }
 
   try {
@@ -21,13 +21,13 @@ router.post('/', requireAuth, async (req, res) => {
     );
 
     if (!rows[0]) {
-      return res.status(404).json({ error: 'Nie znaleziono użytkownika' });
+      return res.status(404).json({ error: 'User not found' });
     }
 
     res.json(rows[0]);
   } catch (err) {
     console.error(err);
-    res.status(500).json({ error: 'Błąd serwera' });
+    res.status(500).json({ error: 'Server error' });
   }
 });
 

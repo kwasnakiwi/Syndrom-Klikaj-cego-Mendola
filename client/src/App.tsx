@@ -1,8 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import { addClicks } from "./api/clicks";
+import { fetchSettings, saveSettings } from "./api/settings";
 import { AuthForm } from "./components/AuthForm";
 import { ClickerView } from "./components/ClickerView";
 import type { AuthResponse, User } from "./types/auth";
+import { playSound } from "./utils/sounds";
+import { sounds } from "./constants/sounds";
+import type { Settings } from "./types/clicker-view";
+
+const DEFAULT_SETTINGS: Settings = { effectsVolume: 0.6 };
 
 export default function App() {
   const [user, setUser] = useState<User | null>(() => {
@@ -10,7 +16,9 @@ export default function App() {
     return raw ? (JSON.parse(raw) as User) : null;
   });
   const [clicks, setClicks] = useState<number>(() => Number(user?.clicks ?? 0));
+  const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
   const pendingRef = useRef<number>(0);
+  const settingsHydratedRef = useRef<boolean>(false);
 
   const syncClicks = async () => {
     const delta = pendingRef.current;
@@ -47,6 +55,42 @@ export default function App() {
     };
   }, [user?.id]);
 
+  useEffect(() => {
+    const token = localStorage.getItem("token");
+    if (!user || !token) {
+      settingsHydratedRef.current = false;
+      return;
+    }
+
+    let cancelled = false;
+    settingsHydratedRef.current = false;
+
+    fetchSettings(token)
+      .then((dbSettings) => {
+        if (cancelled) return;
+        setSettings(dbSettings);
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (!cancelled) settingsHydratedRef.current = true;
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [user?.id]);
+
+  useEffect(() => {
+    const token = localStorage.getItem("token");
+    if (!user || !token || !settingsHydratedRef.current) return;
+
+    const timeout = setTimeout(() => {
+      void saveSettings(settings, token).catch(() => {});
+    }, 400);
+
+    return () => clearTimeout(timeout);
+  }, [settings, user?.id]);
+
   const handleAuthSuccess = ({ token, user: loggedUser }: AuthResponse) => {
     localStorage.setItem("token", token);
     localStorage.setItem("user", JSON.stringify(loggedUser));
@@ -61,10 +105,16 @@ export default function App() {
     localStorage.removeItem("user");
     setUser(null);
     setClicks(0);
+    setSettings(DEFAULT_SETTINGS);
     pendingRef.current = 0;
+    settingsHydratedRef.current = false;
   };
 
   const handleClick = () => {
+    playSound(sounds.mendol_nigger, {
+      volume: settings.effectsVolume,
+      startAt: 0.7,
+    });
     setClicks((c) => c + 1);
     pendingRef.current += 1;
   };
@@ -83,6 +133,8 @@ export default function App() {
       clicks={clicks}
       onClick={handleClick}
       onLogout={handleLogout}
+      setSettings={setSettings}
+      settings={settings}
     />
   );
 }

@@ -33,10 +33,10 @@ export function AuthForm({ onSuccess }: Props) {
     <div className="auth-form-wrapper">
       <form className="auth-form" onSubmit={handleSubmit}>
         <h2 className="auth-form-title">
-          {mode === "login" ? "Logowanie" : "Rejestracja"}
+          {mode === "login" ? "Login" : "Register"}
         </h2>
         <div className="auth-input-box">
-          <label htmlFor="nick">Nick</label>
+          <label htmlFor="nick">Nickname</label>
           <input
             type="text"
             id="nick"
@@ -46,7 +46,7 @@ export function AuthForm({ onSuccess }: Props) {
           />
         </div>
         <div className="auth-input-box">
-          <label htmlFor="password">Hasło</label>
+          <label htmlFor="password">Password</label>
           <input
             type="password"
             id="password"
@@ -58,10 +58,10 @@ export function AuthForm({ onSuccess }: Props) {
         {error && <p className="error-text">{error}</p>}
         <button className="auth-button" type="submit">
           {isLoading
-            ? "Ładowanie..."
+            ? "Loading..."
             : mode === "login"
-              ? "Zaloguj"
-              : "Załóż konto"}
+              ? "Log in"
+              : "Create an account"}
         </button>
         <button
           type="button"
@@ -72,8 +72,8 @@ export function AuthForm({ onSuccess }: Props) {
           }}
         >
           {mode === "login"
-            ? "Nie masz konta? Zarejestruj się"
-            : "Masz konto? Zaloguj się"}
+            ? "You dont have account? Register now"
+            : "You have an account? Log in now"}
         </button>
       </form>
     </div>

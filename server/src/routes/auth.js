@@ -10,7 +10,7 @@ router.post('/register', async (req, res) => {
   const password = String(req.body.password || '');
 
   if (username.length < 3 || username.length > 32 || password.length < 4) {
-    return res.status(400).json({ error: 'Nick 3-32 znaki, hasło min. 4 znaki' });
+    return res.status(400).json({ error: 'Nickname 3-32 signs, password min. 4 signs' });
   }
 
   try {
@@ -25,7 +25,7 @@ router.post('/register', async (req, res) => {
     res.status(201).json({ token: signToken(user), user });
   } catch (err) {
     if (err.code === '23505') {
-      return res.status(409).json({ error: 'Taki nick już istnieje' });
+      return res.status(409).json({ error: 'There is account with this nickname' });
     }
     res.status(500).json({ error: 'Błąd serwera' });
   }
@@ -41,12 +41,12 @@ router.post('/login', async (req, res) => {
   );
   const user = rows[0];
   if (!user) {
-    return res.status(401).json({ error: 'Nieprawidłowy nick lub hasło' });
+    return res.status(401).json({ error: 'Invalid nickname or password' });
   }
 
   const ok = await bcrypt.compare(password, user.password_hash);
   if (!ok) {
-    return res.status(401).json({ error: 'Nieprawidłowy nick lub hasło' });
+    return res.status(401).json({ error: 'Invalid nickname or password' });
   }
 
   const safeUser = { id: user.id, username: user.username, clicks: user.clicks };
